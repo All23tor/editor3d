@@ -7,7 +7,7 @@
 #include <cmath>
 #include <ranges>
 
-struct Paint {
+struct Editor3D {
   Camera camera;
   InputBuffer input;
   CommandHandler command_handler;
@@ -16,8 +16,11 @@ struct Paint {
     if (command_handler.ctx.selected_idx >= command_handler.ctx.shapes.size())
       return;
 
-    Gizmo::draw(command_handler.ctx.shapes[command_handler.ctx.selected_idx].matrix,
-                command_handler.ctx.shapes[command_handler.ctx.selected_idx].world_radius());
+    Gizmo::draw(
+      command_handler.ctx.shapes[command_handler.ctx.selected_idx].matrix,
+      command_handler.ctx.shapes[command_handler.ctx.selected_idx]
+        .world_radius()
+    );
   }
 
   void display() const {
@@ -72,7 +75,8 @@ struct Paint {
   double drag_last_s = 0.0;
   double drag_last_angle = 0.0;
 
-  static bool unproject(int x, int y, double win_z, double& wx, double& wy, double& wz) {
+  static bool
+  unproject(int x, int y, double win_z, double& wx, double& wy, double& wz) {
     GLint viewport[4];
     GLdouble modelview[16];
     GLdouble projection[16];
@@ -81,7 +85,17 @@ struct Paint {
     glGetDoublev(GL_PROJECTION_MATRIX, projection);
 
     // GLUT entrega y con origen arriba; glReadPixels/gluUnProject lo quieren abajo.
-    return gluUnProject(x, viewport[3] - y, win_z, modelview, projection, viewport, &wx, &wy, &wz) == GL_TRUE;
+    return gluUnProject(
+             x,
+             viewport[3] - y,
+             win_z,
+             modelview,
+             projection,
+             viewport,
+             &wx,
+             &wy,
+             &wz
+           ) == GL_TRUE;
   }
 
   // Coordenada del cursor sobre el eje de traslación. Se dispara un rayo desde
@@ -96,7 +110,9 @@ struct Paint {
     double len = std::sqrt(dx * dx + dy * dy + dz * dz);
     if (len < 1e-9)
       return drag_last_s;
-    dx /= len; dy /= len; dz /= len;
+    dx /= len;
+    dy /= len;
+    dz /= len;
 
     // La normal del plano es la dirección de la vista, extraída de la tercera
     // fila de la matriz de vista (el -Z de la cámara).
@@ -106,21 +122,29 @@ struct Paint {
     double nlen = std::sqrt(nx * nx + ny * ny + nz * nz);
     if (nlen < 1e-9)
       return drag_last_s;
-    nx /= nlen; ny /= nlen; nz /= nlen;
+    nx /= nlen;
+    ny /= nlen;
+    nz /= nlen;
 
     double denom = nx * dx + ny * dy + nz * dz;
     if (std::fabs(denom) < 1e-6)
       return drag_last_s;
 
-    double t = ((drag_origin[0] - ox) * nx + (drag_origin[1] - oy) * ny + (drag_origin[2] - oz) * nz) / denom;
+    double t = ((drag_origin[0] - ox) * nx + (drag_origin[1] - oy) * ny +
+                (drag_origin[2] - oz) * nz) /
+      denom;
     double qx = ox + t * dx, qy = oy + t * dy, qz = oz + t * dz;
 
     double ax = 0.0, ay = 0.0, az = 0.0;
-    if (drag_axis == Gizmo::axis_x) ax = 1.0;
-    else if (drag_axis == Gizmo::axis_y) ay = 1.0;
-    else if (drag_axis == Gizmo::axis_z) az = 1.0;
+    if (drag_axis == Gizmo::axis_x)
+      ax = 1.0;
+    else if (drag_axis == Gizmo::axis_y)
+      ay = 1.0;
+    else if (drag_axis == Gizmo::axis_z)
+      az = 1.0;
 
-    return (qx - drag_origin[0]) * ax + (qy - drag_origin[1]) * ay + (qz - drag_origin[2]) * az;
+    return (qx - drag_origin[0]) * ax + (qy - drag_origin[1]) * ay +
+      (qz - drag_origin[2]) * az;
   }
 
   // Ángulo de rotación: se interseca el rayo con el plano de rotación (normal
@@ -135,7 +159,9 @@ struct Paint {
     double len = std::sqrt(dx * dx + dy * dy + dz * dz);
     if (len < 1e-9)
       return drag_last_angle;
-    dx /= len; dy /= len; dz /= len;
+    dx /= len;
+    dy /= len;
+    dz /= len;
 
     double n[3], u1[3], u2[3];
     Gizmo::basis(drag_axis, n, u1, u2);
@@ -144,10 +170,13 @@ struct Paint {
     if (std::fabs(denom) < 1e-6)
       return drag_last_angle;
 
-    double t = ((drag_origin[0] - ox) * n[0] + (drag_origin[1] - oy) * n[1] + (drag_origin[2] - oz) * n[2]) / denom;
+    double t = ((drag_origin[0] - ox) * n[0] + (drag_origin[1] - oy) * n[1] +
+                (drag_origin[2] - oz) * n[2]) /
+      denom;
     double qx = ox + t * dx, qy = oy + t * dy, qz = oz + t * dz;
 
-    double vx = qx - drag_origin[0], vy = qy - drag_origin[1], vz = qz - drag_origin[2];
+    double vx = qx - drag_origin[0], vy = qy - drag_origin[1],
+           vz = qz - drag_origin[2];
     return std::atan2(
       vx * u2[0] + vy * u2[1] + vz * u2[2],
       vx * u1[0] + vy * u1[1] + vz * u1[2]
@@ -164,10 +193,14 @@ struct Paint {
       drag_last_angle = angle;
 
       if (delta != 0.0) {
-        auto& shape = command_handler.ctx.shapes[command_handler.ctx.selected_idx];
-        if (drag_axis == Gizmo::axis_x) shape.rotate_world_x(delta);
-        else if (drag_axis == Gizmo::axis_y) shape.rotate_world_y(delta);
-        else shape.rotate_world_z(delta);
+        auto& shape =
+          command_handler.ctx.shapes[command_handler.ctx.selected_idx];
+        if (drag_axis == Gizmo::axis_x)
+          shape.rotate_world_x(delta);
+        else if (drag_axis == Gizmo::axis_y)
+          shape.rotate_world_y(delta);
+        else
+          shape.rotate_world_z(delta);
       }
       return;
     }
@@ -177,12 +210,16 @@ struct Paint {
     drag_last_s = s;
 
     double ax = 0.0, ay = 0.0, az = 0.0;
-    if (drag_axis == Gizmo::axis_x) ax = 1.0;
-    else if (drag_axis == Gizmo::axis_y) ay = 1.0;
-    else if (drag_axis == Gizmo::axis_z) az = 1.0;
+    if (drag_axis == Gizmo::axis_x)
+      ax = 1.0;
+    else if (drag_axis == Gizmo::axis_y)
+      ay = 1.0;
+    else if (drag_axis == Gizmo::axis_z)
+      az = 1.0;
 
     if (delta != 0.0)
-      command_handler.ctx.shapes[command_handler.ctx.selected_idx].translate_world(ax * delta, ay * delta, az * delta);
+      command_handler.ctx.shapes[command_handler.ctx.selected_idx]
+        .translate_world(ax * delta, ay * delta, az * delta);
   }
 
   int pick(int x, int y, bool change_selection) {
@@ -199,17 +236,26 @@ struct Paint {
     glMatrixMode(GL_PROJECTION);
     glPushMatrix();
     glLoadIdentity();
-    gluPerspective(45.0, static_cast<double>(viewport[2]) / viewport[3], 0.1, 1000.0);
+    gluPerspective(
+      45.0,
+      static_cast<double>(viewport[2]) / viewport[3],
+      0.1,
+      1000.0
+    );
 
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     camera.apply();
 
     if (command_handler.ctx.selected_idx < command_handler.ctx.shapes.size())
-      Gizmo::draw_pick(command_handler.ctx.shapes[command_handler.ctx.selected_idx].matrix,
-                       command_handler.ctx.shapes[command_handler.ctx.selected_idx].world_radius());
+      Gizmo::draw_pick(
+        command_handler.ctx.shapes[command_handler.ctx.selected_idx].matrix,
+        command_handler.ctx.shapes[command_handler.ctx.selected_idx]
+          .world_radius()
+      );
 
-    for (auto&& [idx, shape] : std::views::enumerate(command_handler.ctx.shapes))
+    for (auto&& [idx, shape] :
+         std::views::enumerate(command_handler.ctx.shapes))
       shape.draw_pick((idx + 1) & 0xFF, ((idx + 1) >> 8) & 0xFF, 0);
 
     glMatrixMode(GL_PROJECTION);
@@ -248,14 +294,17 @@ struct Paint {
       // objeto se congela en drag_origin para que los deltas sean relativos.
       drag_axis = Gizmo::axis_none;
       drag_rotates = false;
-      if (command_handler.ctx.selected_idx < command_handler.ctx.shapes.size()) {
+      if (
+        command_handler.ctx.selected_idx < command_handler.ctx.shapes.size()
+      ) {
         int hit = pick(x, y, false);
 
         if (hit >= Gizmo::axis_x && hit <= Gizmo::rotation_z) {
           drag_axis = hit <= Gizmo::axis_z ? hit : hit - 3;
           drag_rotates = hit > Gizmo::axis_z;
 
-          auto& matrix = command_handler.ctx.shapes[command_handler.ctx.selected_idx].matrix;
+          auto& matrix =
+            command_handler.ctx.shapes[command_handler.ctx.selected_idx].matrix;
           drag_origin[0] = matrix(3, 0);
           drag_origin[1] = matrix(3, 1);
           drag_origin[2] = matrix(3, 2);
@@ -289,5 +338,5 @@ struct Paint {
 };
 
 int main() {
-  play_scene<Paint>("paint");
+  play_scene<Editor3D>("Editor3D");
 }
