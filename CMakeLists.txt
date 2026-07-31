@@ -13,6 +13,7 @@ find_package(OpenGL 2.1 REQUIRED)
 find_package(GLUT REQUIRED)
 
 add_executable(${PROJECT_NAME} main.cpp)
+add_executable(asc2obj2 asc2obj2.cc)
 
 target_include_directories(${PROJECT_NAME} PRIVATE include)
 target_link_libraries(${PROJECT_NAME} PRIVATE OpenGL::GL OpenGL::GLU GLUT::GLUT)

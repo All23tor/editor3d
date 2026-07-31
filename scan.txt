@@ -1,0 +1,1 @@
+mesh objects/Scan_Project2_scan_1.obj 210 220 255 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1
